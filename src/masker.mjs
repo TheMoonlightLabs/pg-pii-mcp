@@ -1,7 +1,7 @@
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-const SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/g;
-const IBAN_RE = /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g;
-const PHONE_RE = /\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/g;
+const SSN_RE = /\b\d{3}[-\s]\d{2}[-\s]\d{4}\b/g;
+const IBAN_RE = /\b[A-Z]{2}\d{2}(?:[ \t]?[A-Z0-9]{4}){2,7}(?:[ \t]?[A-Z0-9]{1,4})?\b/g;
+const PHONE_RE = /(?:\+?1[-.\s]*)?(?:\(\d{3}\)|\b\d{3}\b)[-.\s]*\d{3}[-.\s]*\d{4}\b/g;
 
 export function maskText(input) {
   if (typeof input !== 'string') return input;
@@ -12,23 +12,35 @@ export function maskText(input) {
     .replace(PHONE_RE, '[PHONE_REDACTED]');
 }
 
-export function maskRow(row) {
-  if (!row || typeof row !== 'object') return row;
-  if (Array.isArray(row)) return row.map(maskRow);
-  const out = {};
-  for (const [k, v] of Object.entries(row)) {
-    if (typeof v === 'string') out[k] = maskText(v);
-    else if (v && typeof v === 'object') out[k] = maskRow(v);
-    else out[k] = v;
+export function maskRow(root, maxDepth = 64) {
+  if (!root || typeof root !== 'object') return root;
+
+  function cloneAndMask(item, depth) {
+    if (depth > maxDepth) return item;
+    if (!item || typeof item !== 'object') return item;
+    if (Array.isArray(item)) {
+      return item.map(x => cloneAndMask(x, depth + 1));
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(item)) {
+      const maskedKey = maskText(k);
+      let maskedVal;
+      if (typeof v === 'string') maskedVal = maskText(v);
+      else if (v && typeof v === 'object') maskedVal = cloneAndMask(v, depth + 1);
+      else maskedVal = v;
+      out[maskedKey] = maskedVal;
+    }
+    return out;
   }
-  return out;
+
+  return cloneAndMask(root, 0);
 }
 
 export function checkDrift(rows) {
   const leaks = [];
   const list = Array.isArray(rows) ? rows : [rows];
   list.forEach((row, idx) => {
-    const str = JSON.stringify(row);
+    const str = typeof row === 'string' ? row : JSON.stringify(row);
     if (EMAIL_RE.test(str)) leaks.push({ row: idx, type: 'EMAIL' });
     if (SSN_RE.test(str)) leaks.push({ row: idx, type: 'SSN' });
     if (IBAN_RE.test(str)) leaks.push({ row: idx, type: 'IBAN' });
