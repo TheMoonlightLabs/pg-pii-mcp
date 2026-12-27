@@ -1,0 +1,16 @@
+{
+  "name": "pg-pii-mcp",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI & stdio MCP proxy that masks PII (emails, IBANs, SSNs, phones) inline and provides a CI masking-drift gate.",
+  "type": "module",
+  "bin": {
+    "pg-pii-mcp": "./bin/pg-pii-mcp.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
