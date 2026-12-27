@@ -1,0 +1,15 @@
+# pg-pii-mcp
+
+> Zero-dependency Node.js CLI, stdio JSON-RPC 2.0 MCP proxy, and browser playground that masks PII (emails, SSNs, IBANs, phone numbers) inline and catches unmasked PII drift in CI.
+
+## Links
+- Live Playground: https://themoonlightlabs.github.io/pg-pii-mcp/
+- GitHub Repository: https://github.com/TheMoonlightLabs/pg-pii-mcp
+
+## Quickstart
+- CI Drift Gate: `npx pg-pii-mcp check < rows.json`
+- Inline Masking: `npx pg-pii-mcp mask < rows.json`
+- MCP Server (stdio JSON-RPC 2.0): `npx pg-pii-mcp serve` (exposes `mask_rows` and `check_pii_drift`)
+
+## Problem Solved
+Prevents real customer PII (emails, SSNs, IBANs, phones) from leaking into Claude Code, Codex, and MCP agent prompts even on read-only Postgres replicas, and fails CI builds when schema migrations introduce unmasked PII columns.
